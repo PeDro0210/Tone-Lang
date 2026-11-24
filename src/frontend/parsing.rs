@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use dasp_rs::{io::Decoder, pitch};
 
 use crate::frontend::LEXEME_SPACE_FZ;
@@ -27,11 +29,11 @@ impl Iterator for SrcCodeIter {
     }
 }
 
-// get's the frecuency in the period of the frame_length place in the dsp_rs 'pyinBuilder'methods,
-// then collapses without any 0.0 (which are values that we won't use) or above them.
-//
-// Besides that we collapse any similar same frecuency as neighboars cause it will be tak as 'noise'
-// haha, noise music LMAO
+/// get's the frecuency in the period of the frame_length place in the dsp_rs 'pyinBuilder'methods,
+/// then collapses without any 0.0 (which are values that we won't use) or above them.
+///
+/// Besides that we collapse any similar same frecuency as neighboars cause it will be take as 'noise'.
+// (haha, noise music LMAO)
 pub fn parse_mp3_to_frecuency_array(src_path: &str) -> SrcCodeIter {
     let audio = Decoder::new(src_path).mono().load().unwrap();
 
