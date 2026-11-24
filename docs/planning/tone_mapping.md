@@ -22,7 +22,7 @@ With basic instructions as:
 - Decrement the pointer position.
 - Increment on the cell being pointed at.
 - Decrement on the cell being pointed at.
-- Jumps between sections (similar on how the '\[' and '\]' operators work).
+- loop between sections (similar on how the '\[' and '\]' operators work).
 - Showing the the cell value on the stdout.
 
 
@@ -32,7 +32,7 @@ Mapping for each note:
 - D4 -> Decrement Pointer (~294 Hz)
 - E4 -> Increment Cell (~329 Hz)
 - F4 -> Decrement Cell (~349 Hz)
-- G4 -> Jump bracket \[ (~392 Hz)
-- A4 -> Jump bracket \] (~440 Hz)
+- G4 -> Init Loop (~392 Hz)
+- A4 -> End Loop \] (~440 Hz)
 - B4 -> Showing value in ascii 256 (~493 Hz)
 - C5 -> Space between lexemes (~522 Hz)

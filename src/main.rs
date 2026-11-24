@@ -20,8 +20,4 @@ fn main() {
     let args = Args::parse();
 
     let mut lexer = Lexer::new(parse_mp3_to_frecuency_array(&args.src_code_path));
-
-    let mut tkn = lexer.get_tkn();
-
-    loop {}
 }
