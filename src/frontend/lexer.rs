@@ -1,6 +1,6 @@
 use std::iter::Peekable;
 
-use crate::frontend::{FrontendError, Token, parsing::SrcCodeIter};
+use crate::frontend::{FrontendError, LoopToken, PrimitiveToken, Token, parsing::SrcCodeIter};
 
 pub struct Lexer {
     src_code_iter: Peekable<SrcCodeIter>,
@@ -18,13 +18,13 @@ impl Lexer {
 
     fn match_tkn(lexeme: u32) -> Result<Token, FrontendError> {
         return match lexeme {
-            261 => Ok(Token::IncrementPointer),
-            294 => Ok(Token::DecrementPointer),
-            329 => Ok(Token::IncrementCell),
-            349 => Ok(Token::DecrementCell),
-            392 => Ok(Token::LoopInit),
-            440 => Ok(Token::LoopEnd),
-            493 => Ok(Token::PrintVal),
+            329 => Ok(Token::PrimitiveTokens(PrimitiveToken::IncrementCell)),
+            349 => Ok(Token::PrimitiveTokens(PrimitiveToken::DecrementCell)),
+            294 => Ok(Token::PrimitiveTokens(PrimitiveToken::DecrementPointer)),
+            261 => Ok(Token::PrimitiveTokens(PrimitiveToken::IncrementPointer)),
+            392 => Ok(Token::LoopTokens(LoopToken::LoopInit)),
+            440 => Ok(Token::LoopTokens(LoopToken::LoopEnd)),
+            493 => Ok(Token::PrimitiveTokens(PrimitiveToken::PrintVal)),
             _ => Err(FrontendError::NotRecognizedLexeme(lexeme)),
         };
     }

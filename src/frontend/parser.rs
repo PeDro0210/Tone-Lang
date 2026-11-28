@@ -1,14 +1,14 @@
 use std::{cell::LazyCell, collections::HashMap, sync::LazyLock};
 
-use crate::frontend::{Node, Token};
+use crate::frontend::{BaseProgram, Program, Token};
 
-pub struct Parser {
+pub struct Parser<RootNodeType: Program + ?Sized> {
     state_stack: Vec<u32>,
     sym_stack: Vec<Token>,
-    ast_root: Option<Node>,
+    ast_root: Option<Box<RootNodeType>>,
 }
 
-impl Parser {
+impl Parser<BaseProgram> {
     pub fn new() -> Self {
         Self {
             state_stack: vec![0],
