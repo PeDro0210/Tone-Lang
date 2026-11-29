@@ -1,0 +1,35 @@
+R' := R\EOF [/*Just starting point*/]
+
+R := P R [
+  R.left = P
+  R.root = R
+]
+R := L R [
+  R.left = L
+  R.root = R
+]
+R := '' [/*nothing*/]
+
+L := \[R\] [
+  L = R
+]
+
+P := > [
+  P.val = >
+]
+
+P := < [
+  P.val = <
+]
+
+P := + [
+  P.val = +
+]
+
+P := - [
+  P.val = -
+]
+
+P := . [
+  P.val = .
+]

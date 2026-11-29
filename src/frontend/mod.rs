@@ -56,7 +56,7 @@ pub enum Syms {
 // Nums between 0-14 will be shifts, 15-253 will be taken for reduces and 254-255 for diff actions
 type ActionNumber = usize;
 
-pub const LR_STATE_TABLE: LazyLock<[HashMap<Syms, ActionNumber>; 15]> = LazyLock::new(|| {
+pub const LL_STATE_TABLE: LazyLock<[HashMap<Syms, ActionNumber>; 15]> = LazyLock::new(|| {
     [
         // State 0
         HashMap::from([
@@ -546,26 +546,25 @@ pub trait Program {}
 pub struct BaseProgram;
 
 pub struct PrimitiveProgramNode<NodeType: Program + ?Sized> {
-    pub root: PrimitiveNode,
-    pub right: NodeType,
+    pub left: PrimitiveNode,
+    pub root: NodeType,
 }
 
-pub struct LoopProgramNode<NodeType: Program + ?Sized, LoopNodeType: Program + ?Sized> {
-    pub root: LoopNode<LoopNodeType>,
-    pub right: NodeType,
+pub struct LoopProgramNode<LoopNodeType: Program + ?Sized, NodeType: Program + ?Sized> {
+    pub left: LoopNode<LoopNodeType>,
+    pub root: NodeType,
 }
 
 pub struct EmptyNode;
 /* impl for each Program procuction */
 
-pub struct PrimitiveNode {
-    pub root: PrimitiveToken,
-}
-
 pub struct LoopNode<NodeType: Program + ?Sized> {
     // always will be left Token
     pub root: Box<NodeType>,
     // always will be right side
+}
+pub struct PrimitiveNode {
+    pub val: Token,
 }
 
 // boilerplate at this point for using the trait
