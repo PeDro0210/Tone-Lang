@@ -1,4 +1,4 @@
-R' := R\EOF [/*Just starting point*/]
+R' := R\EOF [ ]
 
 R := P R [
   R.left = P

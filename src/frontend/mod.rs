@@ -2,13 +2,18 @@ pub mod lexer;
 pub mod parser;
 pub mod parsing;
 
-use std::{cell::LazyCell, collections::HashMap, sync::LazyLock};
+use std::{cell::LazyCell, collections::HashMap, error::Error, sync::LazyLock};
 
 pub const LEXEME_SPACE_FZ: u32 = 522;
 
 // just a number that can't be reach through the states
 pub const NOT_ACTION: usize = 254;
 pub const ACC: usize = 255;
+pub const NOT_VALID_STATE: usize = 256;
+
+// shifts
+pub const INITIAL_STATE: usize = 0;
+pub const UPPER_BOUND_SHIFTS_STATES: usize = 14;
 
 // reduce states
 pub const R0: usize = 15;
@@ -43,6 +48,36 @@ pub enum Token {
     EOF,
 }
 
+// all this for cdd
+impl From<Token> for Syms {
+    fn from(value: Token) -> Self {
+        match value {
+            Token::PrimitiveTokens(tkn) => match tkn {
+                PrimitiveToken::IncrementPointer => {
+                    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::IncrementPointer))
+                }
+                PrimitiveToken::DecrementPointer => {
+                    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::DecrementPointer))
+                }
+                PrimitiveToken::IncrementCell => {
+                    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::IncrementCell))
+                }
+                PrimitiveToken::DecrementCell => {
+                    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::DecrementCell))
+                }
+                PrimitiveToken::PrintVal => {
+                    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::PrintVal))
+                }
+            },
+            Token::LoopTokens(tkn) => match tkn {
+                LoopToken::LoopInit => Syms::Tokens(Token::LoopTokens(LoopToken::LoopInit)),
+                LoopToken::LoopEnd => Syms::Tokens(Token::LoopTokens(LoopToken::LoopEnd)),
+            },
+            Token::EOF => Syms::Tokens(Token::EOF),
+        }
+    }
+}
+
 #[derive(Clone, Eq, Hash, PartialEq)]
 pub enum Syms {
     Program,
@@ -56,7 +91,7 @@ pub enum Syms {
 // Nums between 0-14 will be shifts, 15-253 will be taken for reduces and 254-255 for diff actions
 type ActionNumber = usize;
 
-pub const LL_STATE_TABLE: LazyLock<[HashMap<Syms, ActionNumber>; 15]> = LazyLock::new(|| {
+pub const LR_STATE_TABLE: LazyLock<[HashMap<Syms, ActionNumber>; 15]> = LazyLock::new(|| {
     [
         // State 0
         HashMap::from([
@@ -577,4 +612,11 @@ impl Program for EmptyNode {}
 pub enum FrontendError {
     NotRecognizedLexeme(u32),
     SrcCodeIndexOutOfBounds,
+    ParsingError,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum ParserStatus {
+    KeepParsing,
+    Acc,
 }
