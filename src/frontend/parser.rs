@@ -11,14 +11,12 @@ pub struct Parser<RootNodeType: Program + ?Sized> {
     state_stack: Vec<usize>,
     sym_stack: Vec<Token>,
     ast_root: Option<Box<RootNodeType>>,
-    stack_top: usize,
 }
 
 impl Parser<BaseProgram> {
     pub fn new() -> Self {
         Self {
             state_stack: vec![INITIAL_STATE],
-            stack_top: INITIAL_STATE,
             sym_stack: vec![Token::EOF],
             ast_root: None,
         }
@@ -26,45 +24,43 @@ impl Parser<BaseProgram> {
 
     // not using a complicated parsing method cause of how simple the grammar is
     pub fn parse_tkn(&mut self, tkn: &Token) -> Result<ParserStatus, FrontendError> {
-        self.stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
-        let mut state = self.stack_top;
+        let stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
 
-        println!("stack top: {}", self.stack_top);
+        println!("stack top: {}", stack_top);
 
-        let tkn: Syms = tkn.clone().into();
-
-        if SHIFTING_STATES.contains(&state) {
-            state = **&LR_STATE_TABLE[self.stack_top]
-                .get(&tkn)
-                .unwrap_or(&NOT_VALID_STATE);
-
-            println!("we are in {} and shift to {}", self.stack_top, state);
-
-            self.state_stack.push(state);
+        if SHIFTING_STATES.contains(&stack_top) {
+            self.state_stack.push(Parser::shift(stack_top, tkn));
+            Ok(ParserStatus::KeepParsing)
+        } else if REDUCE_STATES.contains(&stack_top) {
+            self.sym_stack.pop(); // we will just pop one, cause we know that the not-terminals only
+            self.state_stack.push(Parser::goto(stack_top));
+            // have that size
 
             Ok(ParserStatus::KeepParsing)
-        } else if REDUCE_STATES.contains(&state) {
-            let goto_temp = **&LR_STATE_TABLE[state]
-                .get(&Syms::Primitive) // we just refering, cause we know that they
-                // the only ones which refer to a non-terminal completly
-                .unwrap_or(&NOT_VALID_STATE);
-
-            println!("goto state is: {}", goto_temp);
-
-            // we know that we are in terminal territory
-            self.sym_stack.pop(); // need to pop N symbols, but it will always be one
-            self.stack_top = state;
-            self.state_stack.push(goto_temp);
-            // now depending on what kind of terminal production, do the mapping for the ast, but
-            // for the moment we will just print the val
-            println!("reduction state found is: {}", state);
-            Ok(ParserStatus::KeepParsing)
-        } else if state == ACC {
+        } else if stack_top == ACC {
             return Ok(ParserStatus::Acc);
         } else {
             // TODO: do the recovery
             return Err(FrontendError::ParsingError);
         }
+    }
+
+    // just place the next state
+    fn shift(state_num: usize, tkn: &Token) -> usize {
+        let tkn: Syms = tkn.clone().into();
+        let state = **&LR_STATE_TABLE[state_num]
+            .get(&tkn)
+            .unwrap_or(&NOT_VALID_STATE);
+
+        state
+    }
+
+    fn goto(state_num: usize) -> usize {
+        let state = **&LR_STATE_TABLE[state_num]
+            .get(&Syms::Primitive)
+            .unwrap_or(&NOT_VALID_STATE);
+
+        state
     }
 
     // all productions functions
