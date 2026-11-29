@@ -1,14 +1,14 @@
 use std::{cell::LazyCell, collections::HashMap, error::Error, sync::LazyLock};
 
 use crate::frontend::{
-    ACC, BaseProgram, EmptyNode, FrontendError, INITIAL_STATE, LR_STATE_TABLE, LoopNode,
-    LoopProgramNode, NOT_VALID_STATE, ParserStatus, PrimitiveNode, PrimitiveProgramNode,
-    PrimitiveToken, Program, R0, R5, R8, Syms, Token, UPPER_BOUND_SHIFTS_STATES,
+    ACC, BaseProgram, EmptyNode, FrontendError, INITIAL_STATE, LOWER_BOUND_REDUCE_TERMINAL_STATES,
+    LR_STATE_TABLE, LoopNode, LoopProgramNode, NOT_VALID_STATE, ParserStatus, PrimitiveNode,
+    PrimitiveProgramNode, PrimitiveToken, Program, R0, R5, R8, REDUCE_STATES, SHIFTING_STATES,
+    Syms, Token, UPPER_BOUND_SHIFTS_STATES,
 };
 
 pub struct Parser<RootNodeType: Program + ?Sized> {
     state_stack: Vec<usize>,
-    temp_stack_state: usize,
     sym_stack: Vec<Token>,
     ast_root: Option<Box<RootNodeType>>,
     stack_top: usize,
@@ -18,9 +18,8 @@ impl Parser<BaseProgram> {
     pub fn new() -> Self {
         Self {
             state_stack: vec![INITIAL_STATE],
-            stack_top: NOT_VALID_STATE,
+            stack_top: INITIAL_STATE,
             sym_stack: vec![Token::EOF],
-            temp_stack_state: NOT_VALID_STATE,
             ast_root: None,
         }
     }
@@ -28,35 +27,37 @@ impl Parser<BaseProgram> {
     // not using a complicated parsing method cause of how simple the grammar is
     pub fn parse_tkn(&mut self, tkn: &Token) -> Result<ParserStatus, FrontendError> {
         self.stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
+        let mut state = self.stack_top;
+
+        println!("stack top: {}", self.stack_top);
 
         let tkn: Syms = tkn.clone().into();
 
-        let state = **&LR_STATE_TABLE[self.stack_top]
-            .get(&tkn)
-            .unwrap_or(&NOT_VALID_STATE);
-
-        if state
-            == **&LR_STATE_TABLE[self.temp_stack_state]
+        if SHIFTING_STATES.contains(&state) {
+            state = **&LR_STATE_TABLE[self.stack_top]
                 .get(&tkn)
-                .unwrap_or(&NOT_VALID_STATE)
-        // checks if the actual state is the one we
-        // looking in the action
-        {
-            self.state_stack.push(self.temp_stack_state);
+                .unwrap_or(&NOT_VALID_STATE);
+
+            println!("we are in {} and shift to {}", self.stack_top, state);
+
+            self.state_stack.push(state);
+
             Ok(ParserStatus::KeepParsing)
-        } else if state <= R5 && state >= R0 {
-            let goto_temp = **&LR_STATE_TABLE[self.temp_stack_state]
+        } else if REDUCE_STATES.contains(&state) {
+            let goto_temp = **&LR_STATE_TABLE[state]
                 .get(&Syms::Primitive) // we just refering, cause we know that they
                 // the only ones which refer to a non-terminal completly
                 .unwrap_or(&NOT_VALID_STATE);
 
+            println!("goto state is: {}", goto_temp);
+
             // we know that we are in terminal territory
-            self.sym_stack.pop();
-            self.stack_top = self.temp_stack_state;
+            self.sym_stack.pop(); // need to pop N symbols, but it will always be one
+            self.stack_top = state;
             self.state_stack.push(goto_temp);
             // now depending on what kind of terminal production, do the mapping for the ast, but
             // for the moment we will just print the val
-            dbg!("reduction state found is: ", state);
+            println!("reduction state found is: {}", state);
             Ok(ParserStatus::KeepParsing)
         } else if state == ACC {
             return Ok(ParserStatus::Acc);

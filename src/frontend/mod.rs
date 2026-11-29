@@ -13,7 +13,14 @@ pub const NOT_VALID_STATE: usize = 256;
 
 // shifts
 pub const INITIAL_STATE: usize = 0;
+
+pub const SHIFTING_STATES: [usize; 6] = [0, 1, 2, 3, 4, 7];
+pub const REDUCE_STATES: [usize; 9] = [5, 6, 8, 9, 10, 11, 12, 13, 14];
+
 pub const UPPER_BOUND_SHIFTS_STATES: usize = 14;
+
+pub const LOWER_BOUND_REDUCE_TERMINAL_STATES: usize = 9;
+pub const UPPER_BOUND_REDUCE_TERMINAL_STATES: usize = UPPER_BOUND_SHIFTS_STATES;
 
 // reduce states
 pub const R0: usize = 15;
