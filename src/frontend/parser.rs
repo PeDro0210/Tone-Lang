@@ -24,7 +24,8 @@ impl Parser<BaseProgram> {
 
     // not using a complicated parsing method cause of how simple the grammar is
     pub fn parse_tkn(&mut self, tkn: &Token) -> Result<ParserStatus, FrontendError> {
-        let stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
+        let mut stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
+        println!("all state stack: {:?}", self.state_stack);
 
         println!("stack top: {}", stack_top);
 
@@ -33,8 +34,11 @@ impl Parser<BaseProgram> {
             Ok(ParserStatus::KeepParsing)
         } else if REDUCE_STATES.contains(&stack_top) {
             self.sym_stack.pop(); // we will just pop one, cause we know that the not-terminals only
+            self.state_stack.pop();
+            stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
             self.state_stack.push(Parser::goto(stack_top));
             // have that size
+            println!("all state stack: {:?}", self.state_stack);
 
             Ok(ParserStatus::KeepParsing)
         } else if stack_top == ACC {
