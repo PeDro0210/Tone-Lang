@@ -1,15 +1,14 @@
 use std::{cell::LazyCell, collections::HashMap, error::Error, sync::LazyLock};
 
 use crate::frontend::{
-    ACC, BaseProgram, EmptyNode, FrontendError, INITIAL_STATE, LOWER_BOUND_REDUCE_TERMINAL_STATES,
-    LR_STATE_TABLE, LoopNode, LoopProgramNode, NOT_VALID_STATE, ParserStatus, PrimitiveNode,
-    PrimitiveProgramNode, PrimitiveToken, Program, R0, R5, R8, REDUCE_STATES, SHIFTING_STATES,
-    Syms, Token, UPPER_BOUND_SHIFTS_STATES,
+    ACC, BaseProgram, EmptyNode, FrontendError, INITIAL_STATE, LoopNode, LoopProgramNode,
+    NOT_VALID_STATE, ParserStatus, PrimitiveNode, PrimitiveProgramNode, PrimitiveToken, Program,
+    Syms, Token,
 };
 
 pub struct Parser<RootNodeType: Program + ?Sized> {
     state_stack: Vec<usize>,
-    sym_stack: Vec<Token>,
+    sym_stack: Vec<Syms>,
     ast_root: Option<Box<RootNodeType>>,
 }
 
@@ -17,54 +16,81 @@ impl Parser<BaseProgram> {
     pub fn new() -> Self {
         Self {
             state_stack: vec![INITIAL_STATE],
-            sym_stack: vec![Token::EOF],
+            sym_stack: vec![],
             ast_root: None,
         }
     }
 
     // not using a complicated parsing method cause of how simple the grammar is
     pub fn parse_tkn(&mut self, tkn: &Token) -> Result<ParserStatus, FrontendError> {
-        let mut stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
-        println!("all state stack: {:?}", self.state_stack);
+        // FIX: parser is going in a good path, the grammar was the problem
 
-        println!("stack top: {}", stack_top);
+        //let mut stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
 
-        if SHIFTING_STATES.contains(&stack_top) {
-            self.state_stack.push(Parser::shift(stack_top, tkn));
-            Ok(ParserStatus::KeepParsing)
-        } else if REDUCE_STATES.contains(&stack_top) {
-            self.sym_stack.pop(); // we will just pop one, cause we know that the not-terminals only
-            self.state_stack.pop();
-            stack_top = *self.state_stack.last().unwrap_or(&NOT_VALID_STATE);
-            self.state_stack.push(Parser::goto(stack_top));
-            // have that size
-            println!("all state stack: {:?}", self.state_stack);
+        //if SHIFTING_STATES.contains(&stack_top) {
+        //    self.state_stack.push(Parser::shift(stack_top, tkn));
+        //    Ok(ParserStatus::KeepParsing)
+        //} else if REDUCE_STATES.contains(&stack_top) {
+        //    // shift is only for ease of use
+        //    let reduce_state = Parser::shift(stack_top, tkn);
+        //    let (lhs, rhs_size) = self.reduce(reduce_state);
 
-            Ok(ParserStatus::KeepParsing)
-        } else if stack_top == ACC {
-            return Ok(ParserStatus::Acc);
-        } else {
-            // TODO: do the recovery
-            return Err(FrontendError::ParsingError);
-        }
+        //    for _ in 0..rhs_size {
+        //        self.sym_stack.pop();
+        //        self.state_stack.pop();
+        //    }
+
+        //    self.state_stack.push(Parser::goto(stack_top, lhs));
+
+        //    // TODO: gotta do the reduction calls actions in here and managing the sym_stack
+
+        //    Ok(ParserStatus::KeepParsing)
+        //} else if stack_top == ACC {
+        //    return Ok(ParserStatus::Acc);
+        //} else {
+        //    // TODO: do the recovery
+        //    return Err(FrontendError::ParsingError);
+        //}
+        todo!()
     }
 
     // just place the next state
     fn shift(state_num: usize, tkn: &Token) -> usize {
-        let tkn: Syms = tkn.clone().into();
-        let state = **&LR_STATE_TABLE[state_num]
-            .get(&tkn)
-            .unwrap_or(&NOT_VALID_STATE);
+        //let tkn: Syms = tkn.clone().into();
+        //let state = **&LR_STATE_TABLE[state_num]
+        //    .get(&tkn)
+        //    .unwrap_or(&NOT_VALID_STATE);
 
-        state
+        // state
+        todo!()
     }
 
-    fn goto(state_num: usize) -> usize {
-        let state = **&LR_STATE_TABLE[state_num]
-            .get(&Syms::Primitive)
-            .unwrap_or(&NOT_VALID_STATE);
+    fn goto(state_num: usize, non_terminal: Syms) -> usize {
+        println!("state num: {state_num:?}, with tkn: {non_terminal:?}");
 
-        state
+        //let state = **&LR_STATE_TABLE[state_num]
+        //    .get(&non_terminal)
+        //    .unwrap_or(&NOT_VALID_STATE);
+
+        //state
+        todo!()
+    }
+
+    fn reduce(&mut self, state_num: usize) -> (Syms, usize) {
+        //println!("State number for reduce: {state_num}");
+        //let reduction = match REDUCTION_STATES.get(state_num - UPPER_BOUND_SHIFTS_STATES) {
+        //    Some(red) => red.clone(),
+        //    None => {
+        //        panic!("Parsing Error")
+        //    }
+        //};
+
+        //for sym in &reduction.rhs {
+        //    self.sym_stack.push(*sym);
+        //}
+
+        //(reduction.lhs, reduction.rhs.len())
+        todo!()
     }
 
     // all productions functions
