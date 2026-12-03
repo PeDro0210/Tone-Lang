@@ -21,6 +21,8 @@ impl Parser<BaseProgram> {
         }
     }
 
+    // gotta do an SLR1 parser
+
     // not using a complicated parsing method cause of how simple the grammar is
     pub fn parse_tkn(&mut self, tkn: &Token) -> Result<ParserStatus, FrontendError> {
         // FIX: parser is going in a good path, the grammar was the problem

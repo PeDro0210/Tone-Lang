@@ -2,12 +2,11 @@ pub mod lexer;
 pub mod parser;
 pub mod parsing;
 
-use std::{cell::LazyCell, collections::HashMap, error::Error, sync::LazyLock};
+use std::{collections::HashMap, sync::LazyLock};
 
 pub const LEXEME_SPACE_FZ: u32 = 522;
 
 // just a number that can't be reach through the states
-pub const NOT_ACTION: usize = 254;
 pub const ACC: usize = 255;
 pub const NOT_VALID_STATE: usize = 256;
 
@@ -68,6 +67,7 @@ impl From<Token> for Syms {
 
 #[derive(Clone, Eq, Hash, PartialEq, Copy, Debug)]
 pub enum Syms {
+    ProgramPrime,
     Program,
     Primitive,
     Loop,
@@ -75,11 +75,127 @@ pub enum Syms {
     Empty,
 }
 
-// The actions that will be made in the parser
-// Nums between 0-14 will be shifts, 15-253 will be taken for reduces and 254-255 for diff actions
-type ActionNumber = usize;
+// like having the enum type protection, but I'm to lazy for using the syntax for those enums
+// non-terminal
+pub const PROGRAM_PRIME: Syms = Syms::ProgramPrime;
+pub const PROGRAM: Syms = Syms::Program;
+pub const PRIMITIVE: Syms = Syms::Primitive;
+pub const LOOP: Syms = Syms::Loop;
+
+// terminals
+pub const INCREMENT_POINTER: Syms =
+    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::IncrementPointer));
+pub const DECREMENT_POINTER: Syms =
+    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::DecrementPointer));
+pub const INCREMENT_CELL: Syms =
+    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::IncrementCell));
+pub const DECREMENT_CELL: Syms =
+    Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::DecrementCell));
+pub const PRINTVAL: Syms = Syms::Tokens(Token::PrimitiveTokens(PrimitiveToken::PrintVal));
+pub const LOOP_INIT: Syms = Syms::Tokens(Token::LoopTokens(LoopToken::LoopInit));
+pub const LOOP_END: Syms = Syms::Tokens(Token::LoopTokens(LoopToken::LoopEnd));
+pub const EOF: Syms = Syms::Tokens(Token::EOF);
+
+pub const EMPTY: Syms = Syms::Empty;
+
+// reduction_states, they begin from 15 cause of the size of the lr0
+pub const R0: ReductionId = 15;
+pub const R1: ReductionId = 16;
+pub const R2: ReductionId = 17;
+pub const R3: ReductionId = 18;
+pub const R4: ReductionId = 18;
+pub const R5: ReductionId = 19;
+pub const R6: ReductionId = 20;
+pub const R7: ReductionId = 21;
+pub const R8: ReductionId = 22;
+pub const R9: ReductionId = 23;
+pub const R10: ReductionId = 24;
 
 //TODO: do GOTO table and Shift Table
+
+pub type ReductionId = usize;
+pub type StateId = usize;
+
+macro_rules! shift_state {
+    ($($x:expr),+ $(,)?) => {
+        std::collections::HashMap::from([$($x),+])
+    };
+}
+
+macro_rules! reduce_state {
+    ($reduce_state_num:expr) => {
+        std::collections::HashMap::from([
+            (INCREMENT_POINTER, $reduce_state_num),
+            (DECREMENT_POINTER, $reduce_state_num),
+            (INCREMENT_CELL, $reduce_state_num),
+            (DECREMENT_CELL, $reduce_state_num),
+            (PRINTVAL, $reduce_state_num),
+            (LOOP_INIT, $reduce_state_num),
+            (LOOP_END, $reduce_state_num),
+            (EOF, $reduce_state_num),
+            (EMPTY, $reduce_state_num),
+            (PROGRAM_PRIME, $reduce_state_num),
+            (PROGRAM, $reduce_state_num),
+            (LOOP, $reduce_state_num),
+            (PRIMITIVE, $reduce_state_num),
+        ])
+    };
+}
+
+// we can combine both in one, even tho they don't do the same between them, we can compose them on
+// different decision depending in which of 'state' we are on
+pub const ACTION_AND_GOTO_STATES: LazyLock<[HashMap<Syms, StateId>; 15]> = LazyLock::new(|| {
+    [
+        shift_state!(
+            (INCREMENT_POINTER, 7),
+            (DECREMENT_POINTER, 8),
+            (INCREMENT_CELL, 9),
+            (DECREMENT_CELL, 10),
+            (PRINTVAL, 11),
+            (LOOP_INIT, 6),
+            (EMPTY, 3),
+            (PROGRAM_PRIME, 1),
+            (PROGRAM, 2),
+            (LOOP, 5),
+            (PRIMITIVE, 4)
+        ),
+        shift_state!((EOF, ACC)),
+        shift_state!(
+            (INCREMENT_POINTER, 7),
+            (DECREMENT_POINTER, 8),
+            (INCREMENT_CELL, 9),
+            (DECREMENT_CELL, 10),
+            (PRINTVAL, 11),
+            (LOOP_INIT, 6),
+            (EMPTY, 3),
+            (PROGRAM, 2),
+            (LOOP, 5),
+            (PRIMITIVE, 4)
+        ),
+        reduce_state!(R2),
+        reduce_state!(R3),
+        reduce_state!(R4),
+        shift_state!(
+            (INCREMENT_POINTER, 7),
+            (DECREMENT_POINTER, 8),
+            (INCREMENT_CELL, 9),
+            (DECREMENT_CELL, 10),
+            (PRINTVAL, 11),
+            (EMPTY, 3),
+            (PROGRAM_PRIME, 13),
+            (LOOP, 5),
+            (PRIMITIVE, 4)
+        ),
+        reduce_state!(R6),
+        reduce_state!(R7),
+        reduce_state!(R8),
+        reduce_state!(R9),
+        reduce_state!(R10),
+        reduce_state!(R1),
+        shift_state!((LOOP_END, 14)),
+        reduce_state!(R5),
+    ]
+});
 
 #[derive(Clone)]
 pub struct ReductionState {
@@ -87,63 +203,29 @@ pub struct ReductionState {
     rhs: Vec<Syms>,
 }
 
+macro_rules! reduction_state {
+    ($lhs:expr, $rhs_vec:expr) => {
+        ReductionState {
+            lhs: $lhs,
+            rhs: $rhs_vec.into(),
+        }
+    };
+}
+
 pub const REDUCTION_STATES: LazyLock<[ReductionState; 9]> = LazyLock::new(|| {
     [
-        // the empty one
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Empty],
-        },
-        // the ones which are only lexemes
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Tokens(Token::PrimitiveTokens(
-                PrimitiveToken::IncrementPointer,
-            ))],
-        },
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Tokens(Token::PrimitiveTokens(
-                PrimitiveToken::DecrementPointer,
-            ))],
-        },
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Tokens(Token::PrimitiveTokens(
-                PrimitiveToken::IncrementCell,
-            ))],
-        },
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Tokens(Token::PrimitiveTokens(
-                PrimitiveToken::DecrementCell,
-            ))],
-        },
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Tokens(Token::PrimitiveTokens(
-                PrimitiveToken::PrintVal,
-            ))],
-        },
-        // loop form
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![
-                Syms::Tokens(Token::LoopTokens(LoopToken::LoopInit)),
-                Syms::Program,
-                Syms::Tokens(Token::LoopTokens(LoopToken::LoopEnd)),
-            ],
-        },
-        // non-terminal compose most
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Primitive, Syms::Program],
-        },
-        ReductionState {
-            lhs: Syms::Program,
-            rhs: vec![Syms::Loop, Syms::Program],
-        },
-    ]
+        reduction_state!(PROGRAM_PRIME, [PROGRAM, PROGRAM_PRIME]),
+        reduction_state!(PROGRAM_PRIME, [EMPTY]),
+        reduction_state!(PROGRAM, [PRIMITIVE]),
+        reduction_state!(PROGRAM, [LOOP]),
+        reduction_state!(LOOP, [LOOP_INIT, PROGRAM_PRIME, LOOP_END]),
+        reduction_state!(PRIMITIVE, [INCREMENT_POINTER]),
+        reduction_state!(PRIMITIVE, [DECREMENT_POINTER]),
+        reduction_state!(PRIMITIVE, [INCREMENT_CELL]),
+        reduction_state!(PRIMITIVE, [DECREMENT_CELL]),
+        reduction_state!(PRIMITIVE, [PRINTVAL]),
+    ];
+    todo!()
 });
 
 // all nodes
