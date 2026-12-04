@@ -53,7 +53,7 @@ impl Parser<BaseProgram> {
         let mut stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
 
         println!(
-            "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?} --BEFORE",
+            "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?}",
             self.state_stack, self.sym_stack, tkn
         );
 
@@ -63,10 +63,6 @@ impl Parser<BaseProgram> {
             self.state_stack.push(Parser::shift(stack_top, tkn));
             self.sym_stack.push((*tkn).into());
 
-            println!(
-                "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?} --AFTER\n",
-                self.state_stack, self.sym_stack, tkn
-            );
             parser_return!(ParserStatus::KeepParsing, TokenRequest::Yes);
         } else if STATES_WITH_REDUCE.contains(&stack_top) {
             println!("reduce");
@@ -75,11 +71,6 @@ impl Parser<BaseProgram> {
             self.reduce(reduce_state);
 
             stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
-            println!(
-                "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?} --AFTER\n",
-                self.state_stack, self.sym_stack, tkn
-            );
-
             self.state_stack
                 .push(Parser::goto(stack_top, *self.sym_stack.last().unwrap()));
 

@@ -2,18 +2,9 @@ use tone_lang::frontend::FrontendError;
 use tone_lang::frontend::parser::TokenRequest;
 use tone_lang::frontend::{LoopToken, PrimitiveToken, Token, parser::Parser};
 
-#[test]
-fn parsing_test_1() -> Result<(), FrontendError> {
+fn parse_call(tkns: Vec<Token>) -> Result<(), FrontendError> {
     use tone_lang::frontend::ParserStatus;
-
-    let mut tkns = [
-        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
-        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
-        Token::Empty,
-    ]
-    .into_iter()
-    .peekable();
-
+    let mut tkns = tkns.into_iter().peekable();
     let mut tkn = tkns.next().unwrap();
     let mut parser = Parser::new();
 
@@ -34,6 +25,28 @@ fn parsing_test_1() -> Result<(), FrontendError> {
             Err(err) => return Err(err),
         }
     }
-
     Ok(())
+}
+
+#[test]
+fn parsing_one_symbol() -> Result<(), FrontendError> {
+    let mut tkns = vec![
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::Empty, // use as a joker
+    ];
+
+    parse_call(tkns)
+}
+
+#[test]
+fn parsing_loop() -> Result<(), FrontendError> {
+    let mut tkns = vec![
+        Token::LoopTokens(LoopToken::LoopInit),
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::Empty, // use as a joker
+        Token::LoopTokens(LoopToken::LoopEnd),
+        Token::Empty, // use as a joker
+    ];
+
+    parse_call(tkns)
 }

@@ -189,6 +189,7 @@ pub const ACTION_AND_GOTO_STATES: LazyLock<[HashMap<Syms, StateId>; 15]> = LazyL
             (DECREMENT_CELL, 10),
             (PRINTVAL, 11),
             (EMPTY, 3),
+            (PROGRAM, 2),
             (PROGRAM_PRIME, 13),
             (LOOP, 5),
             (PRIMITIVE, 4)
@@ -225,8 +226,8 @@ pub const REDUCTION_STATES: LazyLock<[ReductionState; 11]> = LazyLock::new(|| {
         reduction_state!(PROGRAM_PRIME, [PROGRAM, PROGRAM_PRIME]),
         reduction_state!(PROGRAM_PRIME, [EMPTY]),
         reduction_state!(PROGRAM, [PRIMITIVE]),
-        reduction_state!(PROGRAM, [LOOP]),
         reduction_state!(LOOP, [LOOP_INIT, PROGRAM_PRIME, LOOP_END]),
+        reduction_state!(PROGRAM, [LOOP]),
         reduction_state!(PRIMITIVE, [INCREMENT_POINTER]),
         reduction_state!(PRIMITIVE, [DECREMENT_POINTER]),
         reduction_state!(PRIMITIVE, [INCREMENT_CELL]),
