@@ -27,9 +27,5 @@ fn main() -> Result<(), FrontendError> {
 
     let mut tkn = lexer.get_tkn()?;
 
-    while parser.parse_tkn(&tkn)? == ParserStatus::KeepParsing {
-        tkn = lexer.get_next_tkn()?;
-    }
-
     Ok(())
 }

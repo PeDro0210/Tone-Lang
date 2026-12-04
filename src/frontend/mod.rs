@@ -32,6 +32,7 @@ pub enum LoopToken {
 pub enum Token {
     PrimitiveTokens(PrimitiveToken),
     LoopTokens(LoopToken),
+    Empty,
     EOF,
 }
 
@@ -61,6 +62,7 @@ impl From<Token> for Syms {
                 LoopToken::LoopEnd => Syms::Tokens(Token::LoopTokens(LoopToken::LoopEnd)),
             },
             Token::EOF => Syms::Tokens(Token::EOF),
+            Token::Empty => Syms::Tokens(Token::Empty),
         }
     }
 }
@@ -72,7 +74,6 @@ pub enum Syms {
     Primitive,
     Loop,
     Tokens(Token),
-    Empty,
 }
 
 // like having the enum type protection, but I'm to lazy for using the syntax for those enums
@@ -96,7 +97,7 @@ pub const LOOP_INIT: Syms = Syms::Tokens(Token::LoopTokens(LoopToken::LoopInit))
 pub const LOOP_END: Syms = Syms::Tokens(Token::LoopTokens(LoopToken::LoopEnd));
 pub const EOF: Syms = Syms::Tokens(Token::EOF);
 
-pub const EMPTY: Syms = Syms::Empty;
+pub const EMPTY: Syms = Syms::Tokens(Token::Empty);
 
 // reduction_states, they begin from 15 cause of the size of the lr0
 pub const R0: ReductionId = 15;
@@ -111,7 +112,10 @@ pub const R8: ReductionId = 22;
 pub const R9: ReductionId = 23;
 pub const R10: ReductionId = 24;
 
-//TODO: do GOTO table and Shift Table
+pub const LOWER_BOUND_SHIFTS_STATES: ReductionId = R0;
+
+pub const STATES_WITH_REDUCE: [ReductionId; 10] = [3, 4, 5, 7, 8, 9, 10, 11, 12, 14];
+pub const STATES_SHIFTS: [ReductionId; 5] = [0, 1, 2, 6, 13];
 
 pub type ReductionId = usize;
 pub type StateId = usize;
@@ -212,7 +216,7 @@ macro_rules! reduction_state {
     };
 }
 
-pub const REDUCTION_STATES: LazyLock<[ReductionState; 9]> = LazyLock::new(|| {
+pub const REDUCTION_STATES: LazyLock<[ReductionState; 10]> = LazyLock::new(|| {
     [
         reduction_state!(PROGRAM_PRIME, [PROGRAM, PROGRAM_PRIME]),
         reduction_state!(PROGRAM_PRIME, [EMPTY]),
@@ -224,8 +228,7 @@ pub const REDUCTION_STATES: LazyLock<[ReductionState; 9]> = LazyLock::new(|| {
         reduction_state!(PRIMITIVE, [INCREMENT_CELL]),
         reduction_state!(PRIMITIVE, [DECREMENT_CELL]),
         reduction_state!(PRIMITIVE, [PRINTVAL]),
-    ];
-    todo!()
+    ]
 });
 
 // all nodes

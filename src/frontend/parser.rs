@@ -1,15 +1,37 @@
 use std::{cell::LazyCell, collections::HashMap, error::Error, sync::LazyLock};
 
 use crate::frontend::{
-    ACC, BaseProgram, EmptyNode, FrontendError, INITIAL_STATE, LoopNode, LoopProgramNode,
-    NOT_VALID_STATE, ParserStatus, PrimitiveNode, PrimitiveProgramNode, PrimitiveToken, Program,
-    Syms, Token,
+    ACC, ACTION_AND_GOTO_STATES, BaseProgram, EOF, EmptyNode, FrontendError, INITIAL_STATE,
+    LOWER_BOUND_SHIFTS_STATES, LoopNode, LoopProgramNode, NOT_VALID_STATE, ParserStatus,
+    PrimitiveNode, PrimitiveProgramNode, PrimitiveToken, Program, REDUCTION_STATES, STATES_SHIFTS,
+    STATES_WITH_REDUCE, Syms, Token,
 };
+
+#[derive(PartialEq)]
+pub enum TokenRequest {
+    Yes,
+    No,
+}
+
+pub struct ParserReturn {
+    pub parser_status: ParserStatus,
+    pub next_symbol: TokenRequest,
+}
 
 pub struct Parser<RootNodeType: Program + ?Sized> {
     state_stack: Vec<usize>,
     sym_stack: Vec<Syms>,
+    parser_status: ParserStatus,
     ast_root: Option<Box<RootNodeType>>,
+}
+
+macro_rules! parser_return {
+    ($ret_val:expr, $token:expr) => {
+        return Ok(ParserReturn {
+            parser_status: $ret_val,
+            next_symbol: $token,
+        })
+    };
 }
 
 impl Parser<BaseProgram> {
@@ -18,81 +40,91 @@ impl Parser<BaseProgram> {
             state_stack: vec![INITIAL_STATE],
             sym_stack: vec![],
             ast_root: None,
+            parser_status: ParserStatus::KeepParsing,
         }
     }
 
-    // gotta do an SLR1 parser
+    // gotta do an LR parser
 
     // not using a complicated parsing method cause of how simple the grammar is
-    pub fn parse_tkn(&mut self, tkn: &Token) -> Result<ParserStatus, FrontendError> {
-        // FIX: parser is going in a good path, the grammar was the problem
+    pub fn parse_tkn(&mut self, tkn: &Token) -> Result<ParserReturn, FrontendError> {
+        // if none, we know we haven't start going trough the string
 
-        //let mut stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
+        let mut stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
 
-        //if SHIFTING_STATES.contains(&stack_top) {
-        //    self.state_stack.push(Parser::shift(stack_top, tkn));
-        //    Ok(ParserStatus::KeepParsing)
-        //} else if REDUCE_STATES.contains(&stack_top) {
-        //    // shift is only for ease of use
-        //    let reduce_state = Parser::shift(stack_top, tkn);
-        //    let (lhs, rhs_size) = self.reduce(reduce_state);
+        println!(
+            "Stack state: {:?}, Sym Stack: {:?}",
+            self.state_stack, self.sym_stack
+        );
 
-        //    for _ in 0..rhs_size {
-        //        self.sym_stack.pop();
-        //        self.state_stack.pop();
-        //    }
+        if STATES_SHIFTS.contains(&stack_top) {
+            // is a shifting state
+            self.state_stack.push(Parser::shift(stack_top, tkn));
+            self.sym_stack.push((*tkn).into());
 
-        //    self.state_stack.push(Parser::goto(stack_top, lhs));
+            parser_return!(ParserStatus::KeepParsing, TokenRequest::Yes);
+        } else if STATES_WITH_REDUCE.contains(&stack_top) {
+            // a reduce state
+            let reduce_state = Parser::shift(stack_top, tkn); // this will jus do
+            self.reduce(reduce_state);
 
-        //    // TODO: gotta do the reduction calls actions in here and managing the sym_stack
+            stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
 
-        //    Ok(ParserStatus::KeepParsing)
-        //} else if stack_top == ACC {
-        //    return Ok(ParserStatus::Acc);
-        //} else {
-        //    // TODO: do the recovery
-        //    return Err(FrontendError::ParsingError);
-        //}
-        todo!()
+            self.state_stack
+                .push(Parser::goto(stack_top, *self.sym_stack.last().unwrap()));
+
+            parser_return!(ParserStatus::KeepParsing, TokenRequest::No);
+        // the jump for the reduce, we don't have to place this one in the state_stack
+        } else if stack_top == ACC {
+            println!("String Accepted");
+            self.parser_status = ParserStatus::Acc;
+            parser_return!(ParserStatus::Acc, TokenRequest::No);
+        }
+
+        Err(FrontendError::ParsingError)
+    }
+
+    pub fn parser_status(self) -> ParserStatus {
+        self.parser_status
     }
 
     // just place the next state
     fn shift(state_num: usize, tkn: &Token) -> usize {
-        //let tkn: Syms = tkn.clone().into();
-        //let state = **&LR_STATE_TABLE[state_num]
-        //    .get(&tkn)
-        //    .unwrap_or(&NOT_VALID_STATE);
+        let tkn: Syms = tkn.clone().into();
+        let state = **&ACTION_AND_GOTO_STATES[state_num]
+            .get(&tkn)
+            .unwrap_or(&NOT_VALID_STATE);
 
-        // state
-        todo!()
+        println!("state num: {state_num:?}, with tkn: {tkn:?}, shift: {state}");
+        state
     }
 
     fn goto(state_num: usize, non_terminal: Syms) -> usize {
-        println!("state num: {state_num:?}, with tkn: {non_terminal:?}");
+        let state = **&ACTION_AND_GOTO_STATES[state_num]
+            .get(&non_terminal)
+            .unwrap_or(&NOT_VALID_STATE);
+        println!("state num: {state_num:?}, with tkn: {non_terminal:?}, goto: {state}");
 
-        //let state = **&LR_STATE_TABLE[state_num]
-        //    .get(&non_terminal)
-        //    .unwrap_or(&NOT_VALID_STATE);
-
-        //state
-        todo!()
+        state
     }
 
-    fn reduce(&mut self, state_num: usize) -> (Syms, usize) {
-        //println!("State number for reduce: {state_num}");
-        //let reduction = match REDUCTION_STATES.get(state_num - UPPER_BOUND_SHIFTS_STATES) {
-        //    Some(red) => red.clone(),
-        //    None => {
-        //        panic!("Parsing Error")
-        //    }
-        //};
+    fn reduce(&mut self, state_num: usize) {
+        println!("State number for reduce: {state_num}");
+        let reduction = match REDUCTION_STATES.get(state_num - LOWER_BOUND_SHIFTS_STATES) {
+            Some(red) => red.clone(),
+            None => {
+                panic!("Parsing Error")
+            }
+        };
 
-        //for sym in &reduction.rhs {
-        //    self.sym_stack.push(*sym);
-        //}
+        for _ in &reduction.rhs {
+            self.sym_stack.pop();
+            self.state_stack.pop();
+        }
 
-        //(reduction.lhs, reduction.rhs.len())
-        todo!()
+        if reduction.lhs != Syms::Tokens(Token::Empty) {
+            self.sym_stack.push(reduction.lhs);
+        }
     }
 
     // all productions functions
