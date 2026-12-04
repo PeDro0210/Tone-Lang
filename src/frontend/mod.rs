@@ -69,6 +69,7 @@ impl From<Token> for Syms {
 
 #[derive(Clone, Eq, Hash, PartialEq, Copy, Debug)]
 pub enum Syms {
+    InitialSymbol,
     ProgramPrime,
     Program,
     Primitive,
@@ -78,6 +79,7 @@ pub enum Syms {
 
 // like having the enum type protection, but I'm to lazy for using the syntax for those enums
 // non-terminal
+pub const INITIAL_SYMBOLL: Syms = Syms::InitialSymbol;
 pub const PROGRAM_PRIME: Syms = Syms::ProgramPrime;
 pub const PROGRAM: Syms = Syms::Program;
 pub const PRIMITIVE: Syms = Syms::Primitive;
@@ -172,6 +174,7 @@ pub const ACTION_AND_GOTO_STATES: LazyLock<[HashMap<Syms, StateId>; 15]> = LazyL
             (PRINTVAL, 11),
             (LOOP_INIT, 6),
             (EMPTY, 3),
+            (PROGRAM_PRIME, 12),
             (PROGRAM, 2),
             (LOOP, 5),
             (PRIMITIVE, 4)
@@ -201,7 +204,7 @@ pub const ACTION_AND_GOTO_STATES: LazyLock<[HashMap<Syms, StateId>; 15]> = LazyL
     ]
 });
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct ReductionState {
     lhs: Syms,
     rhs: Vec<Syms>,
@@ -216,8 +219,9 @@ macro_rules! reduction_state {
     };
 }
 
-pub const REDUCTION_STATES: LazyLock<[ReductionState; 10]> = LazyLock::new(|| {
+pub const REDUCTION_STATES: LazyLock<[ReductionState; 11]> = LazyLock::new(|| {
     [
+        reduction_state!(INITIAL_SYMBOLL, [PROGRAM_PRIME]),
         reduction_state!(PROGRAM_PRIME, [PROGRAM, PROGRAM_PRIME]),
         reduction_state!(PROGRAM_PRIME, [EMPTY]),
         reduction_state!(PROGRAM, [PRIMITIVE]),

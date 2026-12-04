@@ -53,22 +53,32 @@ impl Parser<BaseProgram> {
         let mut stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
 
         println!(
-            "Stack state: {:?}, Sym Stack: {:?}",
-            self.state_stack, self.sym_stack
+            "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?} --BEFORE",
+            self.state_stack, self.sym_stack, tkn
         );
 
         if STATES_SHIFTS.contains(&stack_top) {
+            println!("shift");
             // is a shifting state
             self.state_stack.push(Parser::shift(stack_top, tkn));
             self.sym_stack.push((*tkn).into());
 
+            println!(
+                "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?} --AFTER\n",
+                self.state_stack, self.sym_stack, tkn
+            );
             parser_return!(ParserStatus::KeepParsing, TokenRequest::Yes);
         } else if STATES_WITH_REDUCE.contains(&stack_top) {
+            println!("reduce");
             // a reduce state
             let reduce_state = Parser::shift(stack_top, tkn); // this will jus do
             self.reduce(reduce_state);
 
             stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
+            println!(
+                "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?} --AFTER\n",
+                self.state_stack, self.sym_stack, tkn
+            );
 
             self.state_stack
                 .push(Parser::goto(stack_top, *self.sym_stack.last().unwrap()));
@@ -95,7 +105,6 @@ impl Parser<BaseProgram> {
             .get(&tkn)
             .unwrap_or(&NOT_VALID_STATE);
 
-        println!("state num: {state_num:?}, with tkn: {tkn:?}, shift: {state}");
         state
     }
 
@@ -103,13 +112,11 @@ impl Parser<BaseProgram> {
         let state = **&ACTION_AND_GOTO_STATES[state_num]
             .get(&non_terminal)
             .unwrap_or(&NOT_VALID_STATE);
-        println!("state num: {state_num:?}, with tkn: {non_terminal:?}, goto: {state}");
 
         state
     }
 
     fn reduce(&mut self, state_num: usize) {
-        println!("State number for reduce: {state_num}");
         let reduction = match REDUCTION_STATES.get(state_num - LOWER_BOUND_SHIFTS_STATES) {
             Some(red) => red.clone(),
             None => {
@@ -122,9 +129,7 @@ impl Parser<BaseProgram> {
             self.state_stack.pop();
         }
 
-        if reduction.lhs != Syms::Tokens(Token::Empty) {
-            self.sym_stack.push(reduction.lhs);
-        }
+        self.sym_stack.push(reduction.lhs);
     }
 
     // all productions functions

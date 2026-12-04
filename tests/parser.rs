@@ -8,6 +8,7 @@ fn parsing_test_1() -> Result<(), FrontendError> {
 
     let mut tkns = [
         Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
         Token::Empty,
     ]
     .into_iter()
