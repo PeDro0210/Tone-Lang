@@ -52,20 +52,13 @@ impl Parser<BaseProgram> {
 
         let mut stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
 
-        println!(
-            "Stack state: {:?}, Sym Stack: {:?}, Actual Sym: {:?}",
-            self.state_stack, self.sym_stack, tkn
-        );
-
         if STATES_SHIFTS.contains(&stack_top) {
-            println!("shift");
             // is a shifting state
             self.state_stack.push(Parser::shift(stack_top, tkn));
             self.sym_stack.push((*tkn).into());
 
             parser_return!(ParserStatus::KeepParsing, TokenRequest::Yes);
         } else if STATES_WITH_REDUCE.contains(&stack_top) {
-            println!("reduce");
             // a reduce state
             let reduce_state = Parser::shift(stack_top, tkn); // this will jus do
             self.reduce(reduce_state);

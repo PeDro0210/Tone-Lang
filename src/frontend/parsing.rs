@@ -4,6 +4,9 @@ use dasp_rs::{io::Decoder, pitch};
 
 use crate::frontend::LEXEME_SPACE_FZ;
 
+pub const EOF_VAL: u32 = u32::MAX;
+
+#[derive(Debug)]
 pub struct SrcCodeIter {
     source_code: Vec<u32>,
     current_fz_index: usize,
@@ -29,6 +32,13 @@ impl Iterator for SrcCodeIter {
     }
 }
 
+pub fn new_src_code_iter(lexemes: Vec<u32>) -> SrcCodeIter {
+    SrcCodeIter {
+        source_code: lexemes,
+        current_fz_index: 0,
+    }
+}
+
 /// get's the frecuency in the period of the frame_length place in the dsp_rs 'pyinBuilder'methods,
 /// then collapses without any 0.0 (which are values that we won't use) or above them.
 ///
@@ -49,7 +59,7 @@ pub fn parse_mp3_to_frecuency_array(src_path: &str) -> SrcCodeIter {
 
     let mut actual_pitch = **pitches_without_zeros.peek().unwrap();
 
-    let pitches_without_noise = pitches_without_zeros
+    let mut pitches_without_noise = pitches_without_zeros
         .filter(|pitch| {
             let checking = (actual_pitch - **pitch) != 0.0;
 
@@ -62,8 +72,8 @@ pub fn parse_mp3_to_frecuency_array(src_path: &str) -> SrcCodeIter {
         .map(|pitch| (**pitch).ceil() as u32)
         .collect::<Vec<u32>>();
 
-    SrcCodeIter {
-        source_code: pitches_without_noise,
-        current_fz_index: 0,
-    }
+    // adding the eof val
+    pitches_without_noise.push(EOF_VAL);
+
+    new_src_code_iter(pitches_without_noise)
 }

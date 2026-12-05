@@ -30,7 +30,7 @@ fn parse_call(tkns: Vec<Token>) -> Result<(), FrontendError> {
 
 #[test]
 fn parsing_one_symbol() -> Result<(), FrontendError> {
-    let mut tkns = vec![
+    let tkns = vec![
         Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
         Token::Empty, // use as a joker
     ];
@@ -39,8 +39,22 @@ fn parsing_one_symbol() -> Result<(), FrontendError> {
 }
 
 #[test]
+fn parsing_multiple() -> Result<(), FrontendError> {
+    let tkns = vec![
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::PrimitiveTokens(PrimitiveToken::DecrementCell),
+        Token::PrimitiveTokens(PrimitiveToken::DecrementPointer),
+        Token::PrimitiveTokens(PrimitiveToken::IncrementPointer),
+        Token::PrimitiveTokens(PrimitiveToken::PrintVal),
+        Token::Empty, // use as a joker
+    ];
+
+    parse_call(tkns)
+}
+
+#[test]
 fn parsing_loop() -> Result<(), FrontendError> {
-    let mut tkns = vec![
+    let tkns = vec![
         Token::LoopTokens(LoopToken::LoopInit),
         Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
         Token::Empty, // use as a joker
@@ -49,4 +63,43 @@ fn parsing_loop() -> Result<(), FrontendError> {
     ];
 
     parse_call(tkns)
+}
+
+#[test]
+fn parsing_nested() -> Result<(), FrontendError> {
+    let tkns = vec![
+        Token::LoopTokens(LoopToken::LoopInit),
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::LoopTokens(LoopToken::LoopInit),
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::Empty, // use as a joker
+        Token::LoopTokens(LoopToken::LoopEnd),
+        Token::Empty, // use as a joker
+        Token::LoopTokens(LoopToken::LoopEnd),
+        Token::Empty, // use as a joker
+    ];
+
+    parse_call(tkns)
+}
+
+#[test]
+fn one_with_mistake() -> Result<(), ()> {
+    let tkns = vec![
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::LoopTokens(LoopToken::LoopInit),
+        Token::PrimitiveTokens(PrimitiveToken::IncrementCell),
+        Token::LoopTokens(LoopToken::LoopEnd),
+        Token::Empty, // use as a joker
+        Token::LoopTokens(LoopToken::LoopEnd),
+        Token::Empty, // use as a joker
+    ];
+
+    match parse_call(tkns) {
+        Err(_) => {
+            return Ok(());
+        }
+        Ok(_) => {
+            return Err(());
+        }
+    }
 }

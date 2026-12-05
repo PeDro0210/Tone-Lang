@@ -6,6 +6,16 @@ use std::{collections::HashMap, sync::LazyLock};
 
 pub const LEXEME_SPACE_FZ: u32 = 522;
 
+pub const INCREMENT_CELL_FZ: u32 = 329;
+pub const DECREMENT_CELL_FZ: u32 = 349;
+pub const DECREMENT_POINTER_FZ: u32 = 294;
+pub const INCREMENT_POINTER_FZ: u32 = 261;
+pub const LOOP_INIT_FZ: u32 = 392;
+pub const LOOP_END_FZ: u32 = 440;
+pub const PRINT_VAL_FZ: u32 = 493;
+
+pub const EMPTY_INITIAL_VAL: u32 = u32::MAX - 1;
+
 // just a number that can't be reach through the states
 pub const ACC: usize = 255;
 pub const NOT_VALID_STATE: usize = 256;
