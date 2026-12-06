@@ -37,27 +37,9 @@ impl Lexer {
         };
     }
 
-    /// get's the actual token for the lexeme corresponding
-    pub fn get_tkn(&mut self) -> Result<Token, FrontendError> {
-        if let Some(look_ahead) = self.lookahed_token {
-            self.lookahed_token = None;
-            return Ok(look_ahead);
-        }
-
-        if let Some(lexeme) = self.src_code_iter.peek() {
-            let tkn = Lexer::match_tkn(*lexeme)?;
-
-            if tkn == Token::LoopTokens(LoopToken::LoopEnd) || tkn == Token::EOF {
-                self.lookahed_token = Some(tkn);
-                return Ok(Token::Empty);
-            }
-
-            return Ok(tkn);
-        }
-        Err(FrontendError::SrcCodeIndexOutOfBounds)
-    }
     /// get's the next token for the lexeme corresponding
     pub fn get_next_tkn(&mut self) -> Result<Token, FrontendError> {
+        println!("lexeme:{:?}", self.src_code_iter.peek());
         if let Some(look_ahead) = self.lookahed_token {
             self.lookahed_token = None;
             return Ok(look_ahead);
