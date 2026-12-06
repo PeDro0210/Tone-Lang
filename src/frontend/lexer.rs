@@ -39,7 +39,6 @@ impl Lexer {
 
     /// get's the next token for the lexeme corresponding
     pub fn get_next_tkn(&mut self) -> Result<Token, FrontendError> {
-        println!("lexeme:{:?}", self.src_code_iter.peek());
         if let Some(look_ahead) = self.lookahed_token {
             self.lookahed_token = None;
             return Ok(look_ahead);

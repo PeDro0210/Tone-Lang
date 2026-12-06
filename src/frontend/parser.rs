@@ -1,10 +1,11 @@
 use std::{cell::LazyCell, collections::HashMap, error::Error, sync::LazyLock};
 
 use crate::frontend::{
-    ACC, ACTION_AND_GOTO_STATES, BaseProgram, EOF, EmptyNode, FrontendError, INITIAL_STATE,
-    LOWER_BOUND_SHIFTS_STATES, LoopNode, LoopProgramNode, NOT_VALID_STATE, ParserStatus,
-    PrimitiveNode, PrimitiveProgramNode, PrimitiveToken, Program, REDUCTION_STATES, STATES_SHIFTS,
-    STATES_WITH_REDUCE, Syms, Token,
+    ACC, ACTION_AND_GOTO_STATES, DECREMENT_CELL, DECREMENT_POINTER, EMPTY, EOF, FrontendError,
+    INCREMENT_CELL, INCREMENT_POINTER, INITIAL_STATE, INITIAL_SYMBOLL, LOOP, LOOP_END, LOOP_INIT,
+    LOWER_BOUND_SHIFTS_STATES, LoopToken, NOT_VALID_STATE, PRIMITIVE, PRINTVAL, PROGRAM,
+    PROGRAM_PRIME, ParserStatus, PrimitiveToken, Program, ProgramTrait, REDUCTION_STATES,
+    STATES_SHIFTS, STATES_WITH_REDUCE, Syms, Token,
 };
 
 #[derive(PartialEq)]
@@ -18,11 +19,12 @@ pub struct ParserReturn {
     pub next_symbol: TokenRequest,
 }
 
-pub struct Parser<RootNodeType: Program + ?Sized> {
+pub struct Parser {
     state_stack: Vec<usize>,
     sym_stack: Vec<Syms>,
+    node_stack: Vec<Box<dyn ProgramTrait>>,
     parser_status: ParserStatus,
-    ast_root: Option<Box<RootNodeType>>,
+    ast_root: Option<Box<dyn ProgramTrait>>,
 }
 
 macro_rules! parser_return {
@@ -34,11 +36,12 @@ macro_rules! parser_return {
     };
 }
 
-impl Parser<BaseProgram> {
+impl Parser {
     pub fn new() -> Self {
         Self {
             state_stack: vec![INITIAL_STATE],
-            sym_stack: vec![],
+            sym_stack: Vec::new(),
+            node_stack: Vec::new(),
             ast_root: None,
             parser_status: ParserStatus::KeepParsing,
         }
@@ -113,46 +116,28 @@ impl Parser<BaseProgram> {
             self.state_stack.pop();
         }
 
+        // now we do creation in the nodes to the node_stack
+        for sym in reduction.rhs {
+            match sym {
+                INITIAL_SYMBOLL => {}
+                PROGRAM_PRIME => {}
+                PROGRAM => {}
+                PRIMITIVE => {}
+                LOOP => {}
+                INCREMENT_POINTER => {}
+                DECREMENT_POINTER => {}
+                INCREMENT_CELL => {}
+                DECREMENT_CELL => {}
+                PRINTVAL => {}
+                LOOP_INIT => {}
+                LOOP_END => {}
+                EMPTY => {}
+                EOF => {}
+            }
+        }
+
         self.sym_stack.push(reduction.lhs);
     }
 
     // all productions functions
-
-    fn prim_node_program<NestedType1: Program>(
-        &mut self,
-        root: NestedType1,
-    ) -> PrimitiveProgramNode<NestedType1> {
-        PrimitiveProgramNode {
-            left: self.prim_node(),
-            root,
-        }
-    }
-
-    fn loop_program_node<NestedType1: Program, NestedType2: Program>(
-        &self,
-        left: NestedType1,
-        root: NestedType2,
-    ) -> LoopProgramNode<NestedType1, NestedType2>
-    where
-        LoopNode<NestedType1>: Program,
-    {
-        let left = self.loop_node(left);
-        LoopProgramNode { left: left, root }
-    }
-
-    fn loop_node<NestedType1: Program>(&self, root: NestedType1) -> LoopNode<NestedType1> {
-        LoopNode {
-            root: Box::new(root),
-        }
-    }
-
-    fn empty_node() -> EmptyNode {
-        EmptyNode
-    }
-
-    fn prim_node(&mut self) -> PrimitiveNode {
-        PrimitiveNode {
-            val: self.sym_stack.pop().unwrap(),
-        }
-    }
 }

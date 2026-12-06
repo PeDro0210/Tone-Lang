@@ -247,38 +247,36 @@ pub const REDUCTION_STATES: LazyLock<[ReductionState; 11]> = LazyLock::new(|| {
 });
 
 // all nodes
-pub trait Program {}
+pub trait ProgramTrait {}
 
-// for having an starting point
-pub struct BaseProgram;
-
-pub struct PrimitiveProgramNode<NodeType: Program + ?Sized> {
-    pub left: PrimitiveNode,
-    pub root: NodeType,
+pub enum ProgramProductions {
+    ProdPrimitive(Primitive),
+    ProdLoop(Loop),
+}
+pub enum ProgramPrimeProductions {
+    ProdProgramPrime(ProgramPrime),
+    Empty,
 }
 
-pub struct LoopProgramNode<LoopNodeType: Program + ?Sized, NodeType: Program + ?Sized> {
-    pub left: LoopNode<LoopNodeType>,
-    pub root: NodeType,
+pub struct InitialSymbol {
+    pub root: ProgramPrime,
 }
 
-pub struct EmptyNode;
-/* impl for each Program procuction */
-
-pub struct LoopNode<NodeType: Program + ?Sized> {
-    // always will be left Token
-    pub root: Box<NodeType>,
-    // always will be right side
-}
-pub struct PrimitiveNode {
-    pub val: Syms,
+pub struct ProgramPrime {
+    pub left: Option<Box<Program>>,
+    pub root: Box<ProgramPrimeProductions>,
 }
 
-// boilerplate at this point for using the trait
-impl Program for BaseProgram {}
-impl Program for PrimitiveProgramNode<dyn Program> {}
-impl Program for LoopProgramNode<dyn Program, dyn Program> {}
-impl Program for EmptyNode {}
+pub struct Program {
+    pub root: Box<ProgramProductions>,
+}
+pub struct Loop {
+    pub root: Box<ProgramPrime>,
+}
+
+pub struct Primitive {
+    pub val: Token,
+}
 
 #[derive(Debug, PartialEq)]
 pub enum FrontendError {
