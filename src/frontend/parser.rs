@@ -62,10 +62,16 @@ impl Parser {
 
         let mut stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
 
+        println!("state_stack: {:?}, tkn:{tkn:?}", self.state_stack);
+
         if STATES_SHIFTS.contains(&stack_top) {
             // is a shifting state
             self.state_stack.push(Parser::shift(stack_top, tkn));
             self.sym_stack.push((*tkn).into());
+            println!(
+                "after pops in shift: sym_stack: {:?},state_stack: {:?}",
+                self.sym_stack, self.state_stack
+            );
 
             parser_return!(ParserStatus::KeepParsing, TokenRequest::Yes);
         } else if STATES_WITH_REDUCE.contains(&stack_top) {
@@ -110,6 +116,7 @@ impl Parser {
             .get(&non_terminal)
             .unwrap_or(&NOT_VALID_STATE);
 
+        println!("state_num:{state_num:?}, state:{state:?}, sym:{non_terminal:?}");
         state
     }
 
@@ -196,7 +203,7 @@ impl Parser {
                     let left = self.node_stack.pop_back().expect("Parsing error");
                     let program = Loop { left };
 
-                    self.node_stack.push_front(Box::new(program));
+                    self.node_stack.push_back(Box::new(program));
 
                     continue;
                 }
@@ -233,13 +240,17 @@ impl Parser {
             continue;
         }
 
-        for _ in reduction.rhs {
+        for _ in reduction.rhs.clone() {
             self.sym_stack.pop();
             self.state_stack.pop();
         }
 
         self.sym_stack.push(reduction.lhs);
 
+        println!(
+            "after pops in reduction: sym_stack: {:?},state_stack: {:?}, reduction: {:?}",
+            self.sym_stack, self.state_stack, reduction
+        );
         Ok(())
     }
 
