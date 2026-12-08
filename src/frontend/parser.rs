@@ -1,11 +1,18 @@
-use std::{cell::LazyCell, collections::HashMap, error::Error, sync::LazyLock};
+use std::{
+    cell::LazyCell,
+    collections::{HashMap, VecDeque},
+    error::Error,
+    ops::Deref,
+    primitive,
+    sync::LazyLock,
+};
 
 use crate::frontend::{
-    ACC, ACTION_AND_GOTO_STATES, DECREMENT_CELL, DECREMENT_POINTER, EMPTY, EOF, FrontendError,
-    INCREMENT_CELL, INCREMENT_POINTER, INITIAL_STATE, INITIAL_SYMBOLL, LOOP, LOOP_END, LOOP_INIT,
-    LOWER_BOUND_SHIFTS_STATES, LoopToken, NOT_VALID_STATE, PRIMITIVE, PRINTVAL, PROGRAM,
-    PROGRAM_PRIME, ParserStatus, PrimitiveToken, Program, ProgramTrait, REDUCTION_STATES,
-    STATES_SHIFTS, STATES_WITH_REDUCE, Syms, Token,
+    ACC, ACTION_AND_GOTO_STATES, DECREMENT_CELL, DECREMENT_POINTER, EMPTY, EOF, EmptyProd,
+    FrontendError, INCREMENT_CELL, INCREMENT_POINTER, INITIAL_STATE, INITIAL_SYMBOL, InitialSymbol,
+    LOOP, LOOP_END, LOOP_INIT, LOWER_BOUND_SHIFTS_STATES, Loop, LoopToken, NOT_VALID_STATE,
+    PRIMITIVE, PRINTVAL, PROGRAM, PROGRAM_PRIME, ParserStatus, Primitive, PrimitiveToken, Program,
+    ProgramPrime, ProgramTrait, REDUCTION_STATES, STATES_SHIFTS, STATES_WITH_REDUCE, Syms, Token,
 };
 
 #[derive(PartialEq)]
@@ -22,7 +29,7 @@ pub struct ParserReturn {
 pub struct Parser {
     state_stack: Vec<usize>,
     sym_stack: Vec<Syms>,
-    node_stack: Vec<Box<dyn ProgramTrait>>,
+    node_stack: VecDeque<Box<dyn ProgramTrait>>,
     parser_status: ParserStatus,
     ast_root: Option<Box<dyn ProgramTrait>>,
 }
@@ -41,7 +48,7 @@ impl Parser {
         Self {
             state_stack: vec![INITIAL_STATE],
             sym_stack: Vec::new(),
-            node_stack: Vec::new(),
+            node_stack: VecDeque::new(),
             ast_root: None,
             parser_status: ParserStatus::KeepParsing,
         }
@@ -64,7 +71,7 @@ impl Parser {
         } else if STATES_WITH_REDUCE.contains(&stack_top) {
             // a reduce state
             let reduce_state = Parser::shift(stack_top, tkn); // this will jus do
-            self.reduce(reduce_state);
+            self.reduce(reduce_state)?;
 
             stack_top = *self.state_stack.last().unwrap_or(&&NOT_VALID_STATE);
             self.state_stack
@@ -73,7 +80,10 @@ impl Parser {
             parser_return!(ParserStatus::KeepParsing, TokenRequest::No);
         // the jump for the reduce, we don't have to place this one in the state_stack
         } else if stack_top == ACC {
+            self.ast_root = Some(self.node_stack.pop_back().expect("Parsing Error"));
+
             println!("String Accepted");
+
             self.parser_status = ParserStatus::Acc;
             parser_return!(ParserStatus::Acc, TokenRequest::No);
         }
@@ -103,7 +113,7 @@ impl Parser {
         state
     }
 
-    fn reduce(&mut self, state_num: usize) {
+    fn reduce(&mut self, state_num: usize) -> Result<(), FrontendError> {
         let reduction = match REDUCTION_STATES.get(state_num - LOWER_BOUND_SHIFTS_STATES) {
             Some(red) => red.clone(),
             None => {
@@ -111,33 +121,132 @@ impl Parser {
             }
         };
 
-        for _ in &reduction.rhs {
+        // dunno if it will work in the first place, I invetented all of this out of the bloom
+
+        //TODO: need to refactor stuff about the error managament
+
+        // now we do creation in the nodes to the node_stack
+        for sym in reduction.rhs.clone() {
+            match sym {
+                INITIAL_SYMBOL => {}
+                PROGRAM_PRIME => {
+                    // program prime can come from, PROGRAM_PRIME or LOOP
+
+                    match reduction.lhs.clone() {
+                        PROGRAM_PRIME => {
+                            let left = match self.node_stack.pop_back() {
+                                Some(right) => right,
+                                None => Box::new(EmptyProd),
+                            };
+
+                            let right = match self.node_stack.pop_back() {
+                                Some(left) => left,
+                                None => Box::new(EmptyProd),
+                            };
+
+                            let program_prime = ProgramPrime { left, right };
+
+                            self.node_stack.push_back(Box::new(program_prime));
+                        }
+                        LOOP => {
+                            let left = match self.node_stack.pop_back() {
+                                Some(left) => left,
+                                None => Box::new(EmptyProd),
+                            };
+
+                            let program_prime = Loop { left };
+
+                            self.node_stack.push_back(Box::new(program_prime));
+                        }
+                        INITIAL_SYMBOL => {
+                            // this one goes to the accept state directly
+                        }
+                        _ => {}
+                    }
+
+                    continue;
+                }
+                // fuck dry
+                PROGRAM => {
+                    let left = match self.node_stack.pop_back() {
+                        Some(left) => left,
+                        None => Box::new(EmptyProd),
+                    };
+
+                    let right = match self.node_stack.pop_back() {
+                        Some(left) => left,
+                        None => Box::new(EmptyProd),
+                    };
+
+                    let program_prime = ProgramPrime { left, right };
+
+                    self.node_stack.push_back(Box::new(program_prime));
+
+                    continue;
+                }
+                PRIMITIVE => {
+                    let left = self.node_stack.pop_back().expect("Parsing error");
+                    let program = Program { left };
+
+                    self.node_stack.push_front(Box::new(program));
+
+                    continue;
+                }
+                LOOP => {
+                    let left = self.node_stack.pop_back().expect("Parsing error");
+                    let program = Loop { left };
+
+                    self.node_stack.push_front(Box::new(program));
+
+                    continue;
+                }
+                EMPTY => {
+                    let left = match self.node_stack.pop_back() {
+                        Some(right) => right,
+                        None => Box::new(EmptyProd),
+                    };
+
+                    let right = match self.node_stack.pop_back() {
+                        Some(left) => left,
+                        None => Box::new(EmptyProd),
+                    };
+
+                    let program_prime = ProgramPrime { left, right };
+
+                    self.node_stack.push_back(Box::new(program_prime));
+
+                    continue;
+                }
+                // fuck dry
+                INCREMENT_POINTER | DECREMENT_POINTER | INCREMENT_CELL | DECREMENT_CELL
+                | PRINTVAL | EOF => {
+                    let val = *self.sym_stack.last().expect("Parsing Error");
+                    let primitive = Primitive { val };
+
+                    self.node_stack.push_back(Box::new(primitive));
+
+                    continue;
+                }
+                _ => {}
+            }
+
+            continue;
+        }
+
+        for _ in reduction.rhs {
             self.sym_stack.pop();
             self.state_stack.pop();
         }
 
-        // now we do creation in the nodes to the node_stack
-        for sym in reduction.rhs {
-            match sym {
-                INITIAL_SYMBOLL => {}
-                PROGRAM_PRIME => {}
-                PROGRAM => {}
-                PRIMITIVE => {}
-                LOOP => {}
-                INCREMENT_POINTER => {}
-                DECREMENT_POINTER => {}
-                INCREMENT_CELL => {}
-                DECREMENT_CELL => {}
-                PRINTVAL => {}
-                LOOP_INIT => {}
-                LOOP_END => {}
-                EMPTY => {}
-                EOF => {}
-            }
-        }
-
         self.sym_stack.push(reduction.lhs);
+
+        Ok(())
     }
 
-    // all productions functions
+    pub fn get_ast_root(self) -> Result<Box<dyn ProgramTrait>, FrontendError> {
+        match self.ast_root {
+            Some(ast) => Ok(ast),
+            None => Err(FrontendError::AstFetchError),
+        }
+    }
 }

@@ -2,7 +2,7 @@ pub mod lexer;
 pub mod parser;
 pub mod parsing;
 
-use std::{collections::HashMap, sync::LazyLock};
+use std::{collections::HashMap, fmt::Debug, sync::LazyLock};
 
 pub const LEXEME_SPACE_FZ: u32 = 522;
 
@@ -89,7 +89,7 @@ pub enum Syms {
 
 // like having the enum type protection, but I'm to lazy for using the syntax for those enums
 // non-terminal
-pub const INITIAL_SYMBOLL: Syms = Syms::InitialSymbol;
+pub const INITIAL_SYMBOL: Syms = Syms::InitialSymbol;
 pub const PROGRAM_PRIME: Syms = Syms::ProgramPrime;
 pub const PROGRAM: Syms = Syms::Program;
 pub const PRIMITIVE: Syms = Syms::Primitive;
@@ -116,13 +116,13 @@ pub const R0: ReductionId = 15;
 pub const R1: ReductionId = 16;
 pub const R2: ReductionId = 17;
 pub const R3: ReductionId = 18;
-pub const R4: ReductionId = 18;
-pub const R5: ReductionId = 19;
-pub const R6: ReductionId = 20;
-pub const R7: ReductionId = 21;
-pub const R8: ReductionId = 22;
-pub const R9: ReductionId = 23;
-pub const R10: ReductionId = 24;
+pub const R4: ReductionId = 19;
+pub const R5: ReductionId = 20;
+pub const R6: ReductionId = 21;
+pub const R7: ReductionId = 22;
+pub const R8: ReductionId = 23;
+pub const R9: ReductionId = 24;
+pub const R10: ReductionId = 25;
 
 pub const LOWER_BOUND_SHIFTS_STATES: ReductionId = R0;
 
@@ -232,7 +232,7 @@ macro_rules! reduction_state {
 
 pub const REDUCTION_STATES: LazyLock<[ReductionState; 11]> = LazyLock::new(|| {
     [
-        reduction_state!(INITIAL_SYMBOLL, [PROGRAM_PRIME]),
+        reduction_state!(INITIAL_SYMBOL, [PROGRAM_PRIME]),
         reduction_state!(PROGRAM_PRIME, [PROGRAM, PROGRAM_PRIME]),
         reduction_state!(PROGRAM_PRIME, [EMPTY]),
         reduction_state!(PROGRAM, [PRIMITIVE]),
@@ -247,42 +247,50 @@ pub const REDUCTION_STATES: LazyLock<[ReductionState; 11]> = LazyLock::new(|| {
 });
 
 // all nodes
-pub trait ProgramTrait {}
+pub trait ProgramTrait: Debug {}
 
-pub enum ProgramProductions {
-    ProdPrimitive(Primitive),
-    ProdLoop(Loop),
-}
-pub enum ProgramPrimeProductions {
-    ProdProgramPrime(ProgramPrime),
-    Empty,
-}
-
+#[derive(Debug)]
 pub struct InitialSymbol {
-    pub root: ProgramPrime,
+    pub left: Box<dyn ProgramTrait>,
 }
 
+#[derive(Debug)]
 pub struct ProgramPrime {
-    pub left: Option<Box<Program>>,
-    pub root: Box<ProgramPrimeProductions>,
+    pub left: Box<dyn ProgramTrait>,
+    pub right: Box<dyn ProgramTrait>,
 }
 
+#[derive(Debug)]
 pub struct Program {
-    pub root: Box<ProgramProductions>,
-}
-pub struct Loop {
-    pub root: Box<ProgramPrime>,
+    pub left: Box<dyn ProgramTrait>,
 }
 
-pub struct Primitive {
-    pub val: Token,
+#[derive(Debug)]
+pub struct Loop {
+    pub left: Box<dyn ProgramTrait>,
 }
+
+#[derive(Debug)]
+pub struct Primitive {
+    pub val: Syms,
+}
+
+#[derive(Debug)]
+pub struct EmptyProd;
+
+impl ProgramTrait for InitialSymbol {}
+impl ProgramTrait for ProgramPrime {}
+impl ProgramTrait for Program {}
+impl ProgramTrait for Loop {}
+impl ProgramTrait for Primitive {}
+impl ProgramTrait for EmptyProd {}
 
 #[derive(Debug, PartialEq)]
 pub enum FrontendError {
     NotRecognizedLexeme(u32),
     SrcCodeIndexOutOfBounds,
     ParsingError,
+    AstFetchError,
 }
 
 #[derive(Debug, PartialEq)]
