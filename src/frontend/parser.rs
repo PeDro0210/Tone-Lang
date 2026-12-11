@@ -1,18 +1,11 @@
-use std::{
-    cell::LazyCell,
-    collections::{HashMap, VecDeque},
-    error::Error,
-    ops::Deref,
-    primitive,
-    sync::LazyLock,
-};
+use std::collections::VecDeque;
 
 use crate::frontend::{
     ACC, ACTION_AND_GOTO_STATES, DECREMENT_CELL, DECREMENT_POINTER, EMPTY, EOF, EmptyProd,
     FrontendError, INCREMENT_CELL, INCREMENT_POINTER, INITIAL_STATE, INITIAL_SYMBOL, InitialSymbol,
-    LOOP, LOOP_END, LOOP_INIT, LOWER_BOUND_SHIFTS_STATES, Loop, LoopToken, NOT_VALID_STATE,
-    PRIMITIVE, PRINTVAL, PROGRAM, PROGRAM_PRIME, ParserStatus, Primitive, PrimitiveToken, Program,
-    ProgramPrime, ProgramTrait, REDUCTION_STATES, STATES_SHIFTS, STATES_WITH_REDUCE, Syms, Token,
+    LOOP, LOWER_BOUND_SHIFTS_STATES, Loop, LoopToken, NOT_VALID_STATE, PRIMITIVE, PRINTVAL,
+    PROGRAM, PROGRAM_PRIME, ParserError, ParserStatus, Primitive, Program, ProgramPrime,
+    ProgramTrait, REDUCTION_STATES, STATES_SHIFTS, STATES_WITH_REDUCE, Syms, Token,
 };
 
 #[derive(PartialEq)]
@@ -86,7 +79,7 @@ impl Parser {
             parser_return!(ParserStatus::Acc, TokenRequest::No);
         }
 
-        Err(FrontendError::ParsingError)
+        Err(FrontendError::Parser(ParserError::NotDetectableNextState))
     }
 
     pub fn parser_status(self) -> ParserStatus {
@@ -119,10 +112,6 @@ impl Parser {
             }
         };
 
-        // dunno if it will work in the first place, I invetented all of this out of the bloom
-
-        //TODO: need to refactor stuff about the error managament
-
         // now we do creation in the nodes to the node_stack
         for sym in reduction.rhs.clone() {
             match sym {
@@ -133,12 +122,12 @@ impl Parser {
                     match reduction.lhs.clone() {
                         PROGRAM_PRIME => {
                             let left = match self.node_stack.pop_back() {
-                                Some(right) => right,
+                                Some(n) => n,
                                 None => Box::new(EmptyProd),
                             };
 
                             let right = match self.node_stack.pop_back() {
-                                Some(left) => left,
+                                Some(n) => n,
                                 None => Box::new(EmptyProd),
                             };
 
@@ -148,7 +137,7 @@ impl Parser {
                         }
                         LOOP => {
                             let left = match self.node_stack.pop_back() {
-                                Some(left) => left,
+                                Some(n) => n,
                                 None => Box::new(EmptyProd),
                             };
 
@@ -167,12 +156,12 @@ impl Parser {
                 // fuck dry
                 PROGRAM => {
                     let left = match self.node_stack.pop_back() {
-                        Some(left) => left,
+                        Some(n) => n,
                         None => Box::new(EmptyProd),
                     };
 
                     let right = match self.node_stack.pop_back() {
-                        Some(left) => left,
+                        Some(n) => n,
                         None => Box::new(EmptyProd),
                     };
 
@@ -244,7 +233,7 @@ impl Parser {
     pub fn get_ast_root(self) -> Result<Box<dyn ProgramTrait>, FrontendError> {
         match self.ast_root {
             Some(ast) => Ok(ast),
-            None => Err(FrontendError::AstFetchError),
+            None => Err(FrontendError::Parser(ParserError::AstFetchError)),
         }
     }
 }

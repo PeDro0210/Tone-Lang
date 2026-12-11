@@ -287,10 +287,20 @@ impl ProgramTrait for EmptyProd {}
 
 #[derive(Debug, PartialEq)]
 pub enum FrontendError {
+    Parser(ParserError),
+    Lexer(LexerError),
+}
+
+#[derive(Debug, PartialEq)]
+pub enum ParserError {
+    AstFetchError,
+    NotDetectableNextState,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum LexerError {
     NotRecognizedLexeme(u32),
     SrcCodeIndexOutOfBounds,
-    ParsingError,
-    AstFetchError,
 }
 
 #[derive(Debug, PartialEq)]

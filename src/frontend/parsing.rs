@@ -1,6 +1,9 @@
 use std::ops::Deref;
 
-use dasp_rs::{io::Decoder, pitch};
+use dasp_rs::{
+    io::Decoder,
+    pitch::{self, TuningError},
+};
 
 use crate::frontend::{EMPTY_INITIAL_VAL, LEXEME_SPACE_FZ};
 
@@ -43,7 +46,7 @@ pub fn new_src_code_iter(lexemes: Vec<u32>) -> SrcCodeIter {
 ///
 /// Besides that we collapse any similar same frecuency as neighboars cause it will be take as 'noise'.
 // (haha, noise music LMAO)
-pub fn parse_mp3_to_frecuency_array(src_path: &str) -> SrcCodeIter {
+pub fn parse_mp3_to_frecuency_array(src_path: &str) -> Result<SrcCodeIter, TuningError> {
     let audio = Decoder::new(src_path).mono().load().unwrap();
 
     let mut init_vector = vec![EMPTY_INITIAL_VAL as f32];
@@ -52,9 +55,7 @@ pub fn parse_mp3_to_frecuency_array(src_path: &str) -> SrcCodeIter {
         .sample_rate(audio.sample_rate)
         .frame_length(1024)
         .hop_length(254)
-        .compute()
-        .unwrap()
-        .to_owned();
+        .compute()?;
 
     // adding the initial value for the iterator start consuming one after
     init_vector.append(&mut raw_pitches);
@@ -79,5 +80,5 @@ pub fn parse_mp3_to_frecuency_array(src_path: &str) -> SrcCodeIter {
     // adding the eof val
     pitches_without_noise.push(EOF_VAL);
 
-    new_src_code_iter(pitches_without_noise)
+    Ok(new_src_code_iter(pitches_without_noise))
 }

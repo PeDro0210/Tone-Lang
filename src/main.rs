@@ -22,8 +22,8 @@ fn main() -> Result<(), FrontendError> {
 
     let args = Args::parse();
 
-    let mut lexer = Lexer::new(parse_mp3_to_frecuency_array(&args.src_code_path));
-    let mut parser = Parser::new();
+    //let mut lexer = Lexer::new(parse_mp3_to_frecuency_array(&args.src_code_path));
+    //let mut parser = Parser::new();
 
     Ok(())
 }

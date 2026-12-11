@@ -2,8 +2,8 @@ use std::iter::Peekable;
 
 use crate::frontend::{
     DECREMENT_CELL_FZ, DECREMENT_POINTER_FZ, FrontendError, INCREMENT_CELL_FZ,
-    INCREMENT_POINTER_FZ, LOOP_END_FZ, LOOP_INIT_FZ, LoopToken, PRINT_VAL_FZ, PrimitiveToken,
-    Token,
+    INCREMENT_POINTER_FZ, LOOP_END_FZ, LOOP_INIT_FZ, LexerError, LoopToken, PRINT_VAL_FZ,
+    PrimitiveToken, Token,
     parsing::{EOF_VAL, SrcCodeIter},
 };
 
@@ -33,7 +33,9 @@ impl Lexer {
             LOOP_END_FZ => Ok(Token::LoopTokens(LoopToken::LoopEnd)),
             PRINT_VAL_FZ => Ok(Token::PrimitiveTokens(PrimitiveToken::PrintVal)),
             EOF_VAL => Ok(Token::EOF),
-            _ => Err(FrontendError::NotRecognizedLexeme(lexeme)),
+            _ => Err(FrontendError::Lexer(LexerError::NotRecognizedLexeme(
+                lexeme,
+            ))),
         };
     }
 
@@ -55,6 +57,6 @@ impl Lexer {
             return Ok(tkn);
         }
 
-        return Err(FrontendError::SrcCodeIndexOutOfBounds);
+        return Err(FrontendError::Lexer(LexerError::SrcCodeIndexOutOfBounds));
     }
 }

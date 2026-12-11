@@ -1,9 +1,9 @@
 use tone_lang::frontend::parser::TokenRequest;
+use tone_lang::frontend::{parser::Parser, LoopToken, PrimitiveToken, Token};
 use tone_lang::frontend::{
-    DECREMENT_CELL, DECREMENT_POINTER, EmptyProd, FrontendError, INCREMENT_CELL, INCREMENT_POINTER,
-    InitialSymbol, Loop, PRINTVAL, Primitive, Program, ProgramPrime, Syms,
+    EmptyProd, FrontendError, InitialSymbol, Loop, Primitive, Program, ProgramPrime, Syms,
+    DECREMENT_CELL, DECREMENT_POINTER, INCREMENT_CELL, INCREMENT_POINTER, PRINTVAL,
 };
-use tone_lang::frontend::{LoopToken, PrimitiveToken, Token, parser::Parser};
 
 fn parse_call(tkns: Vec<Token>) -> Result<Parser, FrontendError> {
     use tone_lang::frontend::ParserStatus;
@@ -193,7 +193,6 @@ fn parsing_multiple() {
     assert_eq!(format!("{:?}", parser_ast), format!("{expected_ast:?}"));
 }
 
-
 #[test]
 fn parsing_loop() {
     let tkns = vec![
@@ -259,8 +258,7 @@ fn parsing_nested() {
 
     let parser = parse_call(tkns).unwrap();
 
-   let expected_ast = 
-    Box::new(ProgramPrime {
+    let expected_ast = Box::new(ProgramPrime {
     left: Box::new(ProgramPrime {
         left: Box::new(ProgramPrime {
             left: Box::new(Program {
@@ -331,12 +329,13 @@ fn parsing_nested() {
         right: Box::new(EmptyProd),
     });
 
-    let parser_ast = &parser.get_ast_root().unwrap();                     
-    println!("\nPARSER_AST: {:#?}\n", parser_ast);                        
-    println!("EXPECT_AST: {:#?}\n", expected_ast);                        
-                                                                      
+    let parser_ast = &parser.get_ast_root().unwrap();
+    println!("\nPARSER_AST: {:#?}\n", parser_ast);
+    println!("EXPECT_AST: {:#?}\n", expected_ast);
+
     assert_eq!(format!("{:?}", parser_ast), format!("{expected_ast:?}"));
 }
+
 #[test]
 fn one_with_mistake() -> Result<(), ()> {
     let tkns = vec![
