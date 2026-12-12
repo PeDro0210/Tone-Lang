@@ -294,7 +294,9 @@ pub enum FrontendError {
 #[derive(Debug, PartialEq)]
 pub enum ParserError {
     AstFetchError,
+    SymStackEmpty,
     NotDetectableNextState,
+    NotFoundReduction,
 }
 
 #[derive(Debug, PartialEq)]

@@ -36,6 +36,15 @@ macro_rules! parser_return {
     };
 }
 
+macro_rules! pop_node {
+    ($self:expr) => {
+        match $self.node_stack.pop_back() {
+            Some(n) => n,
+            None => Box::new(EmptyProd),
+        }
+    };
+}
+
 impl Parser {
     pub fn new() -> Self {
         Self {
@@ -78,6 +87,7 @@ impl Parser {
             self.parser_status = ParserStatus::Acc;
             parser_return!(ParserStatus::Acc, TokenRequest::No);
         }
+        // TODO: do error recovery call
 
         Err(FrontendError::Parser(ParserError::NotDetectableNextState))
     }
@@ -107,9 +117,7 @@ impl Parser {
     fn reduce(&mut self, state_num: usize) -> Result<(), FrontendError> {
         let reduction = match REDUCTION_STATES.get(state_num - LOWER_BOUND_SHIFTS_STATES) {
             Some(red) => red.clone(),
-            None => {
-                panic!("Parsing Error")
-            }
+            None => return Err(FrontendError::Parser(ParserError::NotFoundReduction)),
         };
 
         // now we do creation in the nodes to the node_stack
@@ -121,25 +129,16 @@ impl Parser {
 
                     match reduction.lhs.clone() {
                         PROGRAM_PRIME => {
-                            let left = match self.node_stack.pop_back() {
-                                Some(n) => n,
-                                None => Box::new(EmptyProd),
-                            };
+                            let left = pop_node!(self);
 
-                            let right = match self.node_stack.pop_back() {
-                                Some(n) => n,
-                                None => Box::new(EmptyProd),
-                            };
+                            let right = pop_node!(self);
 
                             let program_prime = ProgramPrime { left, right };
 
                             self.node_stack.push_back(Box::new(program_prime));
                         }
                         LOOP => {
-                            let left = match self.node_stack.pop_back() {
-                                Some(n) => n,
-                                None => Box::new(EmptyProd),
-                            };
+                            let left = pop_node!(self);
 
                             let program_prime = Loop { left };
 
@@ -155,15 +154,9 @@ impl Parser {
                 }
                 // fuck dry
                 PROGRAM => {
-                    let left = match self.node_stack.pop_back() {
-                        Some(n) => n,
-                        None => Box::new(EmptyProd),
-                    };
+                    let left = pop_node!(self);
 
-                    let right = match self.node_stack.pop_back() {
-                        Some(n) => n,
-                        None => Box::new(EmptyProd),
-                    };
+                    let right = pop_node!(self);
 
                     let program_prime = ProgramPrime { left, right };
 
@@ -172,7 +165,7 @@ impl Parser {
                     continue;
                 }
                 PRIMITIVE => {
-                    let left = self.node_stack.pop_back().expect("Parsing error");
+                    let left = pop_node!(self);
                     let program = Program { left };
 
                     self.node_stack.push_front(Box::new(program));
@@ -180,7 +173,7 @@ impl Parser {
                     continue;
                 }
                 LOOP => {
-                    let left = self.node_stack.pop_back().expect("Parsing error");
+                    let left = pop_node!(self);
                     let program = Program { left };
 
                     self.node_stack.push_back(Box::new(program));
@@ -188,15 +181,9 @@ impl Parser {
                     continue;
                 }
                 EMPTY => {
-                    let left = match self.node_stack.pop_back() {
-                        Some(right) => right,
-                        None => Box::new(EmptyProd),
-                    };
+                    let left = pop_node!(self);
 
-                    let right = match self.node_stack.pop_back() {
-                        Some(left) => left,
-                        None => Box::new(EmptyProd),
-                    };
+                    let right = pop_node!(self);
 
                     let program_prime = ProgramPrime { left, right };
 
@@ -207,7 +194,11 @@ impl Parser {
                 // fuck dry
                 INCREMENT_POINTER | DECREMENT_POINTER | INCREMENT_CELL | DECREMENT_CELL
                 | PRINTVAL | EOF => {
-                    let val = *self.sym_stack.last().expect("Parsing Error");
+                    let val = match self.sym_stack.last() {
+                        Some(val) => *val,
+                        None => return Err(FrontendError::Parser(ParserError::SymStackEmpty)),
+                    };
+
                     let primitive = Primitive { val };
 
                     self.node_stack.push_back(Box::new(primitive));

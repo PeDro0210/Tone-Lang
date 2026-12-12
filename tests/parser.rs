@@ -349,7 +349,8 @@ fn one_with_mistake() -> Result<(), ()> {
     ];
 
     match parse_call(tkns) {
-        Err(_) => {
+        Err(err) => {
+            println!("Error while parsing: {err:?}");
             return Ok(());
         }
         Ok(_) => {
