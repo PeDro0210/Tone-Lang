@@ -4,6 +4,8 @@ pub mod parsing;
 
 use std::{collections::HashMap, fmt::Debug, sync::LazyLock};
 
+use dasp_rs::pitch::TuningError;
+
 pub const LEXEME_SPACE_FZ: u32 = 522;
 
 pub const INCREMENT_CELL_FZ: u32 = 329;
@@ -287,8 +289,14 @@ impl ProgramTrait for EmptyProd {}
 
 #[derive(Debug, PartialEq)]
 pub enum FrontendError {
+    Parsing(ParsingError),
     Parser(ParserError),
     Lexer(LexerError),
+}
+
+#[derive(Debug, PartialEq)]
+pub enum ParsingError {
+    DaspRsTunningError,
 }
 
 #[derive(Debug, PartialEq)]

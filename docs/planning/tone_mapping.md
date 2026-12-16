@@ -33,6 +33,6 @@ Mapping for each note:
 - E4 -> Increment Cell (~329 Hz)
 - F4 -> Decrement Cell (~349 Hz)
 - G4 -> Init Loop (~392 Hz)
-- A4 -> End Loop \] (~440 Hz)
+- A4 -> End Loop (~440 Hz)
 - B4 -> Showing value in ascii 256 (~493 Hz)
 - C5 -> Space between lexemes (~522 Hz)
